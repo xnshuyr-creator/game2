@@ -3,14 +3,16 @@ from collections import Counter
 from flask import Flask, send_from_directory, request
 from flask_socketio import SocketIO, emit, join_room
 
-app = Flask(__name__, static_folder='static')
+app = Flask(__name__, static_folder='.', static_url_path='')
 io = SocketIO(app, async_mode='threading', cors_allowed_origins='*')
 rooms = {}
 sessions = {}
 
 @app.route('/')
 def home():
-    return send_from_directory('index.html')
+    if os.path.exists('index.html'):
+        return send_from_directory('.', 'index.html')
+    return send_from_directory('static', 'index.html')
 
 def state(r):
     a = rooms[r]
@@ -184,3 +186,4 @@ def signal(d):
 
 if __name__ == '__main__':
     io.run(app, host='0.0.0.0', port=int(os.getenv('PORT', 8080)), allow_unsafe_werkzeug=True)
+                    
