@@ -10,7 +10,7 @@ sessions = {}
 
 @app.route('/')
 def home():
-    return send_from_directory('static', 'index.html')
+    return send_from_directory('index.html')
 
 def state(r):
     a = rooms[r]
