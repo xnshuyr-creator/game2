@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>XNS // THE IMPOSTOR — MAX ULTRA EDITION</title>
+<style>
+  :root {
+    --bg-deep: #04070e;
+    --glass: rgba(10, 20, 34, 0.78);
+    --glass-border: rgba(88, 226, 255, 0.28);
+    --neon-cyan: #4ce8d7;
+    --neon-blue: #38bdf8;
+    --neon-red: #ff3b5c;
+    --neon-amber: #fbbf24;
+    --text-main: #eef8ff;
+    --text-dim: #8eb0c7;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    color: var(--text-main);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(ellipse at 50% 0%, #19354f 0%, #070d19 48%, #03050a 100%);
+    overflow-x: hidden;
+  }
+  main { max-width: 1320px; margin: auto; padding: 14px; }
+  h1 {
+    font-size: clamp(20px, 3.6vw, 34px);
+    letter-spacing: 5px;
+    margin: 6px 0 14px;
+    color: #f0fcff;
+    text-shadow: 0 0 28px rgba(56, 224, 255, 0.55);
+    display: flex; align-items: center; gap: 10px;
+  }
+  h1:before { content: '◈'; color: var(--neon-cyan); font-size: 1.1em; }
+
+  button, input, select {
+    font: inherit;
+    color: var(--text-main);
+    background: linear-gradient(180deg, rgba(28, 52, 74, 0.92), rgba(13, 25, 40, 0.95));
+    border: 1px solid rgba(92, 168, 201, 0.35);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin: 3px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 14px rgba(0,0,0,0.45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  input { user-select: text; -webkit-user-select: text; background: rgba(7, 15, 26, 0.85); }
+  button { cursor: pointer; font-weight: 700; letter-spacing: 0.4px; transition: transform .12s, border-color .15s, box-shadow .15s; }
+  button:hover { border-color: var(--neon-cyan); box-shadow: 0 0 18px rgba(76, 232, 215, 0.3); }
+  button:active { transform: scale(0.94); }
+
+  /* Login Card */
+  #login {
+    max-width: 440px; margin: 7vh auto; padding: 30px;
+    border: 1px solid rgba(96, 214, 240, 0.4);
+    border-radius: 26px;
+    background: linear-gradient(155deg, rgba(20, 41, 62, 0.92), rgba(7, 13, 24, 0.96));
+    box-shadow: 0 0 0 5px rgba(8, 18, 32, 0.85), 0 30px 90px rgba(0,0,0,0.85);
+    position: relative; overflow: hidden;
+  }
+  #login:before {
+    content: ''; display: block; height: 90px; margin: -30px -30px 22px;
+    background: radial-gradient(ellipse at 50% 95%, rgba(76, 232, 215, 0.35), transparent 68%),
+                repeating-linear-gradient(115deg, #13283d 0 18px, #1c3952 19px 21px, #091422 22px 42px);
+    border-bottom: 1px solid rgba(76, 232, 215, 0.45);
+  }
+  #login input, #login button { width: 100%; margin: 7px 0; padding: 13px; }
+  #login button:first-of-type {
+    background: linear-gradient(135deg, #4ce8d7, #22b8cf);
+    color: #041b22; border: none; font-weight: 800;
+    box-shadow: 0 8px 25px rgba(76, 232, 215, 0.35);
+  }
+
+  #game { display: none; }
+  #status, #players, #host, #vote, #log {
+    padding: 9px 13px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    margin: 6px 0;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  #status {
+    color: var(--neon-cyan); font-weight: 800; letter-spacing: 0.8px;
+    border-left: 3px solid var(--neon-cyan);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  }
+  .badge {
+    padding: 2px 8px; border-radius: 6px; font-size: 11px;
+    background: rgba(76, 232, 215, 0.14); border: 1px solid rgba(76, 232, 215, 0.4);
+  }
+  .badge.imp { background: rgba(255, 59, 92, 0.18); border-color: rgba(255, 59, 92, 0.55); color: #ff8da1; }
+  .badge.sab { background: rgba(255, 59, 92, 0.3); border-color: #ff3b5c; color: #fff; animation: pulseBadge 1s infinite alternate; }
+  @keyframes pulseBadge { from { opacity: 0.65; } to { opacity: 1; } }
+
+  .stage { position: relative; border-radius: 18px; overflow: hidden; }
+  canvas {
+    width: 100%; max-height: 70vh;
+    background: #04070e;
+    border: 2px solid rgba(76, 232, 215, 0.35);
+    border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.85);
+    touch-action: none; display: block;
+  }
+
+  /* Top-Right Floating Tools (Always Accessible incl. Fullscreen + Graphics Preset) */
+  #tools {
+    position: fixed; right: 12px; top: 10px; z-index: 30;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  #tools button, #tools select {
+    padding: 8px 12px; font-size: 12px; border-radius: 10px;
+    background: rgba(8, 17, 30, 0.85); border: 1px solid rgba(76, 232, 215, 0.45);
+  }
+  #fsBtn {
+    background: linear-gradient(135deg, rgba(20, 58, 78, 0.92), rgba(10, 26, 44, 0.95)) !important;
+    color: #7ef9eb; border-color: #4ce8d7 !important;
+    box-shadow: 0 0 16px rgba(76, 232, 215, 0.25);
+  }
+
+  #log { height: 90px; overflow-y: auto; color: #c7dceb; font-size: 13px; }
+  .pad { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+  #evil button {
+    border-color: rgba(255, 59, 92, 0.6); color: #ff9eb0;
+    background: linear-gradient(180deg, rgba(72, 18, 34, 0.92), rgba(34, 8, 17, 0.95));
+  }
+  #error { color: #ff8fa3; font-weight: 600; min-height: 18px; }
+  #vote:empty { display: none; }
+  #players span { display: inline-block; padding: 4px 8px; background: rgba(255,255,255,0.04); border-radius: 8px; margin: 2px; }
+
+  /* Virtual Joystick */
+  #joystick {
+    width: 104px; height: 104px;
+    border: 1.5px solid rgba(110, 224, 245, 0.55);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(22, 48, 72, 0.45), rgba(7, 15, 28, 0.78));
+    box-shadow: 0 0 24px rgba(0,0,0,0.6), inset 0 0 16px rgba(76, 232, 215, 0.15);
+    position: absolute; bottom: 18px; left: 18px;
+    touch-action: none; backdrop-filter: blur(8px);
+  }
+  #knob {
+    position: absolute; left: 32px; top: 32px;
+    width: 38px; height: 38px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffffff, #5ce8dc 65%, #1d7f8c);
+    box-shadow: 0 0 18px rgba(76, 232, 215, 0.8);
+    pointer-events: none;
+  }
+  [data-d] { display: none; }
+  @media (pointer: fine) { #joystick { opacity: 0.55; } }
+
+  /* Fullscreen / Active Gameplay HUD Mode */
+  body.playing main { max-width: none; padding: 0; }
+  body.playing h1, body.playing #players { display: none; }
+  body.playing .stage { position: fixed; inset: 0; border-radius: 0; z-index: 1; }
+  body.playing canvas { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
+  body.playing #status {
+    position: fixed; top: 10px; left: 12px; z-index: 20;
+    background: rgba(6, 14, 26, 0.82); max-width: calc(100vw - 260px);
+  }
+  body.playing #controls {
+    position: fixed; right: 16px; bottom: 18px; z-index: 20;
+    max-width: 54%; justify-content: flex-end; gap: 6px;
+  }
+  body.playing #controls button {
+    border-radius: 50%; width: 66px; height: 66px;
+    font-size: 10.5px; padding: 4px; line-height: 1.15;
+    display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  }
+  body.playing #joystick { bottom: 24px; left: 24px; width: 116px; height: 116px; z-index: 20; }
+  body.playing #knob { left: 38px; top: 38px; }
+  body.playing #vote {
+    position: fixed; z-index: 25; top: 20%; left: 50%; transform: translateX(-50%);
+    width: min(540px, 90vw); background: rgba(12, 25, 42, 0.95);
+    border: 1.5px solid var(--neon-cyan); box-shadow: 0 20px 70px #000;
+  }
+  body.playing #log, body.playing #msg, body.playing #chatSend, body.playing #voiceBtn { display: none; }
+  body.playing.chatopen #log, body.playing.chatopen #msg, body.playing.chatopen #chatSend, body.playing.chatopen #voiceBtn {
+    display: block; position: fixed; z-index: 28; left: 50%; transform: translateX(-50%);
+    width: min(520px, 88vw);
+  }
+  body.playing.chatopen #log { bottom: 155px; height: 130px; background: rgba(7, 15, 27, 0.94); }
+  body.playing.chatopen #msg { bottom: 105px; }
+  body.playing.chatopen #chatSend { bottom: 56px; width: 210px; left: calc(50% - 110px); }
+  body.playing.chatopen #voiceBtn { bottom: 56px; width: 210px; left: calc(50% + 110px); }
+  body.playing #error { position: fixed; top: 58px; left: 12px; z-index: 25; }
+
+  @media (max-width: 680px) {
+    main { padding: 8px; }
+    h1 { font-size: 18px; margin: 4px 0 8px; }
+    button { padding: 8px 10px; font-size: 12px; }
+    #status, #players { font-size: 11px; }
+    body.playing #controls button { width: 54px; height: 54px; font-size: 9.5px; }
+    body.playing #joystick { width: 96px; height: 96px; left: 14px; bottom: 14px; }
+    body.playing #knob { left: 28px; top: 28px; width: 36px; height: 36px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- Global Floating Toolbar: Always visible on Login, Lobby, and Gameplay -->
+  <div id="tools">
+    <select id="gfxPreset" title="Graphics Quality">
+      <option value="ULTRA" selected>⚡ MAX ULTRA</option>
+      <option value="HIGH">✨ HIGH</option>
+      <option value="MED">⚙️ MEDIUM</option>
+      <option value="LOW">🔋 LOW</option>
+    </select>
+    <button id="fsBtn" onclick="toggleFullscreen()">⛶ Full Screen</button>
+    <button id="chatToggleBtn" style="display:none" onclick="document.body.classList.toggle('chatopen')">💬 Chat</button>
+  </div>
+
+  <h1>XNS / THE IMPOSTOR <span style="font-size:12px;letter-spacing:2px;color:#4ce8d7">ULTRA RTX-2D</span></h1>
+
+  <div id="login">
+    <small style="color:#71f1dd;letter-spacing:4px;font-weight:700">ORBITAL STATION // SECTOR 07</small>
+    <h2 style="font-size:30px;margin:10px 0 6px">Trust no one.</h2>
+    <p style="color:#9eb8cb;margin-top:0">Raytraced vision. Dynamic shadows. One impostor.</p>
+    <input id="name" placeholder="Enter Commander Name" maxlength="20">
+    <input id="code" placeholder="Room Code (to join)" maxlength="10">
+    <button onclick="enter(true)">Create Orbital Room</button>
+    <button onclick="enter(false)">Join Existing Room</button>
+  </div>
+
+  <div id="error"></div>
+
+  <div id="game">
+    <div id="status"></div>
+    <div id="players"></div>
+
+    <div class="stage">
+      <canvas id="map" width="1280" height="720"></canvas>
+      <div id="joystick"><div id="knob"></div></div>
+    </div>
+
+    <div class="pad" id="controls">
+      <button data-d="0,-1">▲</button>
+      <button data-d="-1,0">◀</button>
+      <button data-d="0,1">▼</button>
+      <button data-d="1,0">▶</button>
+      <button onclick="act('task')">⚡ Mission</button>
+      <button onclick="act('meeting')">🚨 Report</button>
+      <button onclick="act('repair')">🔧 Repair</button>
+      <span id="evil">
+        <button onclick="act('kill')">🗡️ Eliminate</button>
+        <button onclick="act('vent')">🕳️ Vent</button>
+        <button onclick="act('sabotage',{kind:'lights'})">💡 Lights</button>
+        <button onclick="act('sabotage',{kind:'oxygen'})">🫁 O₂</button>
+        <button onclick="act('sabotage',{kind:'doors'})">🚪 Doors</button>
+      </span>
+    </div>
+
+    <div id="host">
+      <label style="font-size:12px;color:#9eb8cb;margin-left:6px">Impostors:</label>
+      <select id="count" onchange="act('settings',{n:+this.value})">
+        <option value="1">1 Impostor</option>
+        <option value="2">2 Impostors</option>
+        <option value="3">3 Impostors</option>
+      </select>
+      <button onclick="act('start')" style="background:linear-gradient(135deg,#4ce8d7,#22b8cf);color:#041b22;border:none">▶ Launch Match</button>
+    </div>
+
+    <div id="vote"></div>
+    <div id="log"></div>
+    <input id="msg" placeholder="Transmit message to crew...">
+    <button id="chatSend" onclick="sendChat()">Send</button>
+    <button id="voiceBtn" onclick="voice()">🎙️ Enable Voice</button>
+  </div>
+</main>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const s = io();
+const canvas = $('map');
+const c = canvas.getContext('2d', { alpha: false });
+
+let me, role = 'crew', st, dir = [0, 0], stream, peers = {};
+let gfxMode = 'ULTRA';
+let smoothCam = { x: 1200, y: 800, shake: 0 };
+let prevPlayers = {};
+let particles = [];
+let footsteps = [];
+let seenEventTs = 0;
+
+const colors = [
+  '#ff4d6d', '#38bdf8', '#fde047', '#a78bfa', '#34d399',
+  '#fb923c', '#f472b6', '#f8fafc', '#94a3b8', '#60a5fa',
+  '#a3e635', '#e879f9', '#d97706', '#2dd4bf', '#fb7185'
+];
+
+// ==========================================
+// 1. FULL SCREEN CONTROLLER (Cross-Browser + Mobile Landscape)
+// ==========================================
+async function toggleFullscreen() {
+  const el = document.documentElement;
+  try {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } else {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+    }
+  } catch (e) {
+    $('error').textContent = 'Fullscreen blocked by browser gesture rules — tap Full Screen again.';
+    setTimeout(() => $('error').textContent = '', 3500);
+  }
+  updateFsButton();
+}
+
+function updateFsButton() {
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  $('fsBtn').textContent = isFs ? '🗗 Exit Full' : '⛶ Full Screen';
+}
+document.addEventListener('fullscreenchange', updateFsButton);
+document.addEventListener('webkitfullscreenchange', updateFsButton);
+
+$('gfxPreset').onchange = e => { gfxMode = e.target.value; };
+
+// ==========================================
+// 2. PROCEDURAL PBR-STYLE OFFSCREEN TEXTURES
+// ==========================================
+const floorPatternCanvas = document.createElement('canvas');
+floorPatternCanvas.width = 120; floorPatternCanvas.height = 120;
+const fctx = floorPatternCanvas.getContext('2d');
+fctx.fillStyle = '#141f2c';
+fctx.fillRect(0, 0, 120, 120);
+// Metallic brushed grain
+for (let i = 0; i < 260; i++) {
+  fctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.14)';
+  fctx.fillRect((i * 37) % 120, (i * 53) % 120, (i % 5) + 2, 1);
+}
+// Deck plating seams & rivets
+fctx.strokeStyle = '#0c131d';
+fctx.lineWidth = 2;
+fctx.strokeRect(1, 1, 58, 58);
+fctx.strokeRect(61, 1, 58, 58);
+fctx.strokeRect(1, 61, 58, 58);
+fctx.strokeRect(61, 61, 58, 58);
+fctx.strokeStyle = 'rgba(130, 195, 230, 0.07)';
+fctx.lineWidth = 1;
+fctx.strokeRect(2.5, 2.5, 55, 55);
+fctx.strokeRect(62.5, 62.5, 55, 55);
+// Corner bolts
+fctx.fillStyle = '#293c4f';
+for (const [bx, by] of [[6,6],[53,6],[6,53],[53,53],[66,66],[113,66],[66,113],[113,113]]) {
+  fctx.fillRect(bx, by, 2.5, 2.5);
+}
+const deckPattern = c.createPattern(floorPatternCanvas, 'repeat');
+
+// Offscreen lighting & fog-of-war buffer
+const lightCanvas = document.createElement('canvas');
+const lctx = lightCanvas.getContext('2d');
+
+// ==========================================
+// 3. RAYCAST VISIBILITY & SHADOW OCCLUDERS
+// ==========================================
+const roomsArt = [
+  [60, 60, 500, 420, 'ELECTRICAL'],
+  [1840, 60, 500, 420, 'REACTOR'],
+  [60, 1120, 500, 420, 'OXYGEN'],
+  [1840, 1120, 500, 420, 'WIRING'],
+  [950, 610, 500, 380, 'CAFETERIA'],
+  [950, 60, 500, 420, 'BRIDGE'],
+  [60, 610, 500, 380, 'MEDBAY'],
+  [1840, 610, 500, 380, 'SECURITY'],
+  [950, 1120, 500, 420, 'CARGO'],
+  [610, 60, 290, 420, 'ENGINE A'],
+  [1500, 1120, 290, 420, 'ENGINE B']
+];
+
+// Build wall pillars/dividers from room borders (with wide doorways so rays & sightlines feel natural)
+const occluders = [];
+for (const [rx, ry, rw, rh] of roomsArt) {
+  const t = 12, door = 120;
+  // Top & bottom walls with center doorway gap
+  occluders.push({ x: rx, y: ry, w: (rw - door) / 2, h: t });
+  occluders.push({ x: rx + (rw + door) / 2, y: ry, w: (rw - door) / 2, h: t });
+  occluders.push({ x: rx, y: ry + rh - t, w: (rw - door) / 2, h: t });
+  occluders.push({ x: rx + (rw + door) / 2, y: ry + rh - t, w: (rw - door) / 2, h: t });
+  // Left & right walls with center doorway gap
+  occluders.push({ x: rx, y: ry, w: t, h: (rh - door) / 2 });
+  occluders.push({ x: rx, y: ry + (rh + door) / 2, w: t, h: (rh - door) / 2 });
+  occluders.push({ x: rx + rw - t, y: ry, w: t, h: (rh - door) / 2 });
+  occluders.push({ x: rx + rw - t, y: ry + (rh + door) / 2, w: t, h: (rh - door) / 2 });
+}
+
+function castRay(ox, oy, dx, dy, maxDist) {
+  let closestT = maxDist;
+  const invX = dx !== 0 ? 1 / dx : 1e9;
+  const invY = dy !== 0 ? 1 / dy : 1e9;
+  for (let i = 0; i < occluders.length; i++) {
+    const r = occluders[i];
+    // Quick bounding cull
+    if (Math.abs(r.x + r.w * 0.5 - ox) > maxDist + r.w || Math.abs(r.y + r.h * 0.5 - oy) > maxDist + r.h) continue;
+    const t1 = (r.x - ox) * invX;
+    const t2 = (r.x + r.w - ox) * invX;
+    const t3 = (r.y - oy) * invY;
+    const t4 = (r.y + r.h - oy) * invY;
+    const tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
+    const tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+    if (tmax >= 0 && tmin <= tmax && tmin >= 0 && tmin < closestT) {
+      closestT = tmin;
+    }
+  }
+  return { x: ox + dx * closestT, y: oy + dy * closestT };
+}
+
+function getVisibilityPoly(px, py, radius) {
+  const rays = gfxMode === 'ULTRA' ? 180 : gfxMode === 'HIGH' ? 110 : 64;
+  const pts = [];
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2;
+    pts.push(castRay(px, py, Math.cos(a), Math.sin(a), radius));
+  }
+  return pts;
+}
+
+// ==========================================
+// 4. PARTICLE & EVENT FX SYSTEM
+// ==========================================
+function spawnParticles(x, y, count, color, speed = 120, life = 0.7, size = 3) {
+  if (gfxMode === 'LOW') return;
+  const mult = gfxMode === 'ULTRA' ? 1 : 0.5;
+  for (let i = 0; i < Math.ceil(count * mult); i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = (0.25 + Math.random() * 0.75) * speed;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      life, maxLife: life,
+      color, size: size * (0.6 + Math.random() * 0.8)
+    });
+  }
+}
+
+function processServerEvents(events) {
+  if (!events) return;
+  for (const ev of events) {
+    if (ev.t <= seenEventTs) continue;
+    seenEventTs = ev.t;
+    if (ev.type === 'kill') {
+      spawnParticles(ev.x, ev.y, 32, '#ff2a55', 190, 0.9, 4.5);
+      smoothCam.shake = 14;
+    } else if (ev.type === 'vent') {
+      spawnParticles(ev.x, ev.y, 20, '#4ce8d7', 110, 0.65, 3.2);
+      if (ev.tx) spawnParticles(ev.tx, ev.ty, 20, '#4ce8d7', 110, 0.65, 3.2);
+    } else if (ev.type === 'task' || ev.type === 'repair') {
+      spawnParticles(ev.x, ev.y, 24, '#34d399', 130, 0.75, 3.5);
+    } else if (ev.type === 'sabotage' || ev.type === 'meeting') {
+      smoothCam.shake = 10;
+    }
+  }
+}
+
+// ==========================================
+// 5. NETWORKING & CONTROLS
+// ==========================================
+function enter(create) {
+  s.emit('enter', { create, name: $('name').value, code: $('code').value, token: localStorage.token });
+}
+function act(type, extra = {}) {
+  s.emit('act', { type, ...extra });
+}
+function sendChat() {
+  if ($('msg').value.trim()) {
+    act('chat', { text: $('msg').value });
+    $('msg').value = '';
+  }
+}
+$('msg').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+s.on('connect', () => {
+  if (localStorage.room) s.emit('enter', { code: localStorage.room, token: localStorage.token });
+});
+
+s.on('joined', d => {
+  me = d.id;
+  role = d.role;
+  localStorage.token = d.token;
+  localStorage.room = d.code;
+  $('login').style.display = 'none';
+  $('game').style.display = 'block';
+  $('chatToggleBtn').style.display = 'inline-block';
+});
+
+s.on('error_msg', m => {
+  $('error').textContent = m;
+  setTimeout(() => { if ($('error').textContent === m) $('error').textContent = ''; }, 4000);
+});
+
+s.on('role', r => { role = r; });
+
+s.on('chat', d => {
+  const p = document.createElement('div');
+  p.innerHTML = `<strong style="color:${d.alive ? '#4ce8d7' : '#ff7b93'}">${d.name}${d.alive ? '' : ' [GHOST]'}:</strong> `;
+  p.appendChild(document.createTextNode(d.text));
+  $('log').append(p);
+  $('log').scrollTop = 99999;
+});
+
+s.on('state', a => {
+  st = a;
+  processServerEvents(a.events);
+  const isPlaying = ['play', 'meeting'].includes(a.phase);
+  document.body.classList.toggle('playing', isPlaying);
+
+  const roleBadge = `<span class="badge ${role === 'impostor' ? 'imp' : ''}">${role.toUpperCase()}</span>`;
+  const sabBadge = a.sabotage ? `<span class="badge sab">⚠ ${a.sabotage.toUpperCase()} SABOTAGE</span>` : '';
+  const winBadge = a.winner ? `<span class="badge">🏆 ${a.winner.toUpperCase()} WIN</span>` : '';
+  $('status').innerHTML = `<span>ROOM ${a.code}</span><span>•</span><span>${a.phase.toUpperCase()}</span>${roleBadge}${sabBadge}${winBadge}`;
+
+  $('host').style.display = (a.host === me && ['lobby', 'end'].includes(a.phase)) ? 'block' : 'none';
+  $('evil').style.display = role === 'impostor' ? 'inline' : 'none';
+
+  $('players').replaceChildren();
+  $('vote').replaceChildren();
+
+  for (const p of a.players) {
+    const label = p.name + (p.alive ? '' : ' 💀') + (p.online ? '' : ' (offline)');
+    if (a.host === me && a.phase === 'lobby' && p.id !== me) {
+      const b = document.createElement('button');
+      b.textContent = label + ' ✕';
+      b.onclick = () => act('kick', { target: p.id });
+      $('players').append(b);
+    } else {
+      const sp = document.createElement('span');
+      sp.textContent = label;
+      $('players').append(sp);
+    }
+    if (a.phase === 'meeting' && p.alive) {
+      const vb = document.createElement('button');
+      vb.textContent = '🗳️ Vote ' + p.name;
+      vb.onclick = () => act('vote', { target: p.id });
+      $('vote').append(vb);
+    }
+  }
+  if (a.phase === 'meeting') {
+    const sb = document.createElement('button');
+    sb.textContent = '⏭️ Skip Vote';
+    sb.onclick = () => act('vote', { target: 'skip' });
+    $('vote').append(sb);
+  }
+  if (stream) connectPeers();
+});
+
+// ==========================================
+// 6. HIGH-DETAIL RENDERING PIPELINE (MAX ULTRA)
+// ==========================================
+function rr(x, y, w, h, r, fill, stroke, lineWidth = 1) {
+  c.beginPath();
+  c.roundRect(x, y, w, h, r);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.lineWidth = lineWidth; c.strokeStyle = stroke; c.stroke(); }
+}
+
+function glow(x, y, r, color) {
+  if (gfxMode === 'LOW') return;
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g;
+  c.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+const metalGrad = (x, y, h) => {
+  const g = c.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, '#6a859c');
+  g.addColorStop(0.25, '#33495e');
+  g.addColorStop(0.85, '#192636');
+  g.addColorStop(1, '#0f1824');
+  return g;
+};
+
+function drawProp(x, y, w, h) {
+  // Drop shadow
+  rr(x + 6, y + 9, w, h, 6, 'rgba(2, 6, 14, 0.72)');
+  rr(x, y, w, h, 6, metalGrad(x, y, h), '#0a121d', 1.5);
+  rr(x + 5, y + 5, w - 10, h - 10, 4, '#132433', 'rgba(130, 185, 215, 0.45)', 1);
+  for (let k = 0; k < 3; k++) {
+    rr(x + 9 + k * 10, y + 9, 6, 4, 1.5, k === 1 ? '#fbbf24' : '#4ce8d7');
+  }
+}
+
+function drawRoomDetails(x, y, w, h, n, t) {
+  // Tiled interior sub-floor
+  c.save();
+  c.beginPath();
+  c.rect(x + 12, y + 34, w - 24, h - 46);
+  c.clip();
+  for (let j = 0; j < 11; j++) {
+    for (let i = 0; i < 15; i++) {
+      const xx = x + 12 + i * 34, yy = y + 34 + j * 32;
+      c.fillStyle = (i + j) % 2 ? 'rgba(34, 52, 68, 0.55)' : 'rgba(24, 38, 52, 0.55)';
+      c.fillRect(xx, yy, 33, 31);
+      if (gfxMode === 'ULTRA') {
+        c.fillStyle = 'rgba(140, 200, 230, 0.14)';
+        c.fillRect(xx + 2, yy + 2, 2, 2);
+      }
+    }
+  }
+  c.restore();
+
+  // Floor hazard/vent grates
+  for (let i = 0; i < 4; i++) {
+    rr(x + 18 + i * 56, y + h - 14, 40, 6, 2, '#0c1520', 'rgba(95, 145, 175, 0.3)');
+  }
+
+  if (n === 'CAFETERIA') {
+    for (let i = 0; i < 3; i++) {
+      const xx = x + 65 + i * 115;
+      rr(xx - 30, y + 62, 60, 68, 20, 'rgba(3, 8, 16, 0.7)');
+      rr(xx - 26, y + 60, 52, 58, 18, metalGrad(xx, y + 60, 58), '#8cb0c9', 1.5);
+      rr(xx - 15, y + 71, 30, 32, 10, '#183044', '#4ce8d744');
+      rr(xx - 8, y + 83, 16, 5, 2, '#67f3e4');
+    }
+  } else if (n === 'REACTOR') {
+    const pulse = 0.75 + 0.25 * Math.sin(t * 3.5);
+    glow(x + w * 0.5, y + h * 0.45, 130, `rgba(40, 225, 255, ${0.28 * pulse})`);
+    rr(x + w * 0.5 - 48, y + 55, 96, 140, 26, '#0d2233', '#67e8f9', 2);
+    for (let j = 0; j < 7; j++) {
+      rr(x + w * 0.5 - 32, y + 68 + j * 17, 64, 8, 4, `rgba(76, 232, 215, ${0.55 + 0.4 * Math.sin(t * 4 + j)})`);
+    }
+  } else {
+    drawProp(x + 22, y + 48, 56, 40);
+    drawProp(x + 22, y + h - 58, 56, 34);
+    for (let j = 0; j < 3; j++) {
+      rr(x + 135, y + 52 + j * 42, 84, 32, 6, '#0d1a28', '#4f6d82');
+      rr(x + 143, y + 59 + j * 42, 46, 14, 3, '#1b5361');
+      rr(x + 198, y + 62 + j * 42, 9, 9, 4.5, j % 2 ? '#fbbf24' : '#34d399');
+    }
+  }
+}
+
+let lastTime = performance.now();
+function draw(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (!st) {
+    requestAnimationFrame(draw);
+    return;
+  }
+
+  const t = now / 1000;
+  const active = document.body.classList.contains('playing');
+  const dpr = gfxMode === 'ULTRA' ? Math.min(window.devicePixelRatio || 1, 2)
+            : gfxMode === 'HIGH' ? Math.min(window.devicePixelRatio || 1, 1.5)
+            : 1;
+  const cssW = active ? window.innerWidth : 960;
+  const cssH = active ? window.innerHeight : 600;
+  const targetW = Math.floor(cssW * dpr);
+  const targetH = Math.floor(cssH * dpr);
+
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#03060d';
+  c.fillRect(0, 0, cssW, cssH);
+
+  // Smooth camera tracking + screen shake
+  const focus = st.players.find(p => p.id === me) || { x: 1200, y: 800 };
+  smoothCam.x += (focus.x - smoothCam.x) * Math.min(1, dt * 10);
+  smoothCam.y += (focus.y - smoothCam.y) * Math.min(1, dt * 10);
+  smoothCam.shake = Math.max(0, smoothCam.shake - dt * 28);
+  const shakeX = (Math.random() - 0.5) * smoothCam.shake;
+  const shakeY = (Math.random() - 0.5) * smoothCam.shake;
+
+  const zoom = active ? Math.max(0.7, Math.min(1.25, cssW / 860)) : Math.min(cssW / 2400, cssH / 1600);
+  const camOffsetX = (active ? cssW / 2 - smoothCam.x * zoom : (cssW - 2400 * zoom) / 2) + shakeX;
+  const camOffsetY = (active ? cssH / 2 - smoothCam.y * zoom : (cssH - 1600 * zoom) / 2) + shakeY;
+
+  c.save();
+  c.translate(camOffsetX, camOffsetY);
+  c.scale(zoom, zoom);
+
+  // Deep space parallax stars outside hull
+  for (let i = 0; i < 160; i++) {
+    const sx = ((i * 173.3 + t * (i % 3 + 1) * 4) % 2600) - 100;
+    const sy = ((i * 97.7) % 1800) - 100;
+    c.fillStyle = i % 4 === 0 ? '#7dd3fc' : i % 2 ? '#334155' : '#64748b';
+    c.fillRect(sx, sy, i % 5 === 0 ? 2.4 : 1.4, i % 5 === 0 ? 2.4 : 1.4);
+  }
+
+  // Outer Orbital Station Hull & Metallic Deck Floor
+  rr(10, 10, 2380, 1580, 48, '#0c1522', '#47657d', 4);
+  rr(26, 26, 2348, 1548, 36, deckPattern, '#1e3246', 2);
+
+  // Corridor guide neon strips
+  c.strokeStyle = 'rgba(76, 232, 215, 0.14)';
+  c.lineWidth = 4;
+  c.strokeRect(580, 505, 1240, 590);
+
+  // Render Rooms with 3D Wall Bevels & Ambient Glow
+  for (const [rx, ry, rw, rh, n] of roomsArt) {
+    // Exterior wall drop shadow
+    rr(rx - 4, ry - 2, rw + 12, rh + 14, 20, 'rgba(2, 5, 12, 0.78)');
+    // Beveled metallic bulkhead
+    rr(rx, ry, rw, rh, 15, '#2b3e50', '#7c9bb3', 2);
+    rr(rx + 9, ry + 9, rw - 18, rh - 18, 11, '#182636', '#3d586e', 1.5);
+
+    // Top ceiling neon light bars
+    for (let i = 0; i < Math.floor(rw / 52); i++) {
+      rr(rx + 20 + i * 48, ry + 8, 28, 4, 2, st.sabotage ? '#ff3b5c' : '#5ef2e3');
+    }
+
+    // Room Header Plate
+    c.fillStyle = '#bce0f5';
+    c.font = '800 13px system-ui';
+    c.fillText(n, rx + 18, ry + 30);
+
+    drawRoomDetails(rx, ry, rw, rh, n, t);
+
+    // Side consoles & ambient lights
+    for (let k = 0; k < Math.floor(rw / 115); k++) {
+      drawProp(rx + 28 + k * 105, ry + rh - 96, 68, 52);
+      glow(rx + 62 + k * 105, ry + rh - 70, 44, st.sabotage ? 'rgba(255,59,92,0.16)' : 'rgba(76,232,215,0.14)');
+    }
+  }
+
+  // Interactive Terminals (Tasks, Repair, Meeting Button, Vents)
+  const terminals = [
+    [250, 250, 'TASK', '#34d399'],
+    [2150, 250, 'TASK', '#34d399'],
+    [250, 1350, 'TASK', '#34d399'],
+    [2150, 1350, 'TASK', '#34d399'],
+    [1200, 250, 'REPAIR', '#fbbf24'],
+    [1200, 800, 'MEETING', '#ff4d6d'],
+    [250, 800, 'VENT', '#38bdf8'],
+    [2150, 800, 'VENT', '#38bdf8']
+  ];
+  for (const [tx, ty, label, col] of terminals) {
+    const pulse = 1 + 0.14 * Math.sin(t * 4 + tx);
+    glow(tx, ty, 48 * pulse, col + '38');
+    rr(tx - 18, ty - 15, 36, 30, 7, '#0b1b29', col, 2);
+    rr(tx - 10, ty - 8, 20, 11, 2.5, col);
+    c.fillStyle = '#e2f4ff';
+    c.font = '700 9px system-ui';
+    c.textAlign = 'center';
+    c.fillText(label, tx, ty + 26);
+    c.textAlign = 'left';
+  }
+
+  // Dead Bodies with Crime Scene Glow
+  for (const b of st.bodies) {
+    glow(b.x, b.y, 45, 'rgba(255, 42, 85, 0.32)');
+    const bcol = colors[(b.color || 0) % colors.length];
+    rr(b.x - 18, b.y - 10, 34, 20, 9, bcol, '#111827', 2);
+    rr(b.x + 8, b.y - 6, 12, 10, 4, '#f1f5f9', '#94a3b8', 1); // Bone highlight
+  }
+
+  // Footstep trails & Particles update/render
+  for (let i = footsteps.length - 1; i >= 0; i--) {
+    const fp = footsteps[i];
+    fp.life -= dt;
+    if (fp.life <= 0) { footsteps.splice(i, 1); continue; }
+    c.fillStyle = `rgba(120, 215, 240, ${fp.life * 0.28})`;
+    c.beginPath();
+    c.ellipse(fp.x, fp.y + 18, 7, 3.5, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vx *= 0.94;
+    pt.vy *= 0.94;
+    pt.life -= dt;
+    if (pt.life <= 0) { particles.splice(i, 1); continue; }
+    c.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    c.fillStyle = pt.color;
+    c.beginPath();
+    c.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+
+  // Render Crewmates & Impostors with PBR-like Shading & Rim Highlights
+  const self = st.players.find(p => p.id === me);
+  for (const p of st.players) {
+    if (!p.alive && self?.alive) continue;
+
+    // Smooth position interpolation
+    let prev = prevPlayers[p.id];
+    if (!prev) prev = prevPlayers[p.id] = { x: p.x, y: p.y, stepTimer: 0 };
+    const moved = Math.hypot(p.x - prev.x, p.y - prev.y);
+    prev.x += (p.x - prev.x) * Math.min(1, dt * 18);
+    prev.y += (p.y - prev.y) * Math.min(1, dt * 18);
+
+    if (moved > 1.5 && p.alive && gfxMode !== 'LOW') {
+      prev.stepTimer += dt;
+      if (prev.stepTimer > 0.16) {
+        prev.stepTimer = 0;
+        footsteps.push({ x: prev.x, y: prev.y, life: 0.7 });
+      }
+    }
+
+    const x = prev.x, y = prev.y;
+    const co = colors[p.color % colors.length];
+    const isMoving = moved > 0.4;
+    const bob = isMoving ? Math.sin(t * 14 + p.color) * 2.6 : Math.sin(t * 3.5 + p.color) * 1.1;
+    const legSwing = isMoving ? Math.sin(t * 14 + p.color) * 3.5 : 0;
+
+    c.save();
+    c.globalAlpha = p.alive ? 1 : 0.36;
+
+    // Soft ambient occlusion shadow under character
+    c.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    c.beginPath();
+    c.ellipse(x, y + 19, 22, 8, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Backpack
+    rr(x - 19, y - 9 + bob, 10, 25, 5, co, '#0b121e', 1.8);
+
+    // Legs
+    rr(x - 12, y + 10 + legSwing, 10, 14, 4.5, co, '#0b121e', 1.8);
+    rr(x + 3, y + 10 - legSwing, 10, 14, 4.5, co, '#0b121e', 1.8);
+
+    // 3D Spherical Suit Shading
+    const suit = c.createRadialGradient(x - 6, y - 14 + bob, 3, x, y, 28);
+    suit.addColorStop(0, '#ffffff');
+    suit.addColorStop(0.22, co);
+    suit.addColorStop(0.78, co);
+    suit.addColorStop(1, '#0f172a');
+    rr(x - 15, y - 24 + bob, 31, 42, 14, suit, '#09111e', 2);
+
+    // Glass Visor with Specular Reflection
+    const visorGrad = c.createLinearGradient(x - 6, y - 18 + bob, x + 16, y - 4 + bob);
+    visorGrad.addColorStop(0, '#0c2742');
+    visorGrad.addColorStop(0.5, '#1d5682');
+    visorGrad.addColorStop(1, '#38bdf8');
+    rr(x - 6, y - 18 + bob, 24, 15, 7.5, visorGrad, '#dff7ff', 1.5);
+    rr(x - 2, y - 15.5 + bob, 14, 4.5, 2.5, 'rgba(255, 255, 255, 0.85)');
+
+    // Player Name Tag Pill
+    c.font = '700 12px system-ui';
+    const tw = c.measureText(p.name).width;
+    rr(x - tw / 2 - 7, y - 44, tw + 14, 18, 6, 'rgba(6, 13, 24, 0.78)', 'rgba(148, 198, 228, 0.3)', 1);
+    c.textAlign = 'center';
+    c.fillStyle = p.id === me ? '#4ce8d7' : '#f8fafc';
+    c.fillText(p.name, x, y - 31);
+    c.restore();
+  }
+
+  c.restore();
+
+  // ==========================================
+  // 7. REAL-TIME RAYTRACED SHADOWS & FOG-OF-WAR PASS
+  // ==========================================
+  if (active && self && gfxMode !== 'LOW') {
+    if (lightCanvas.width !== targetW || lightCanvas.height !== targetH) {
+      lightCanvas.width = targetW;
+      lightCanvas.height = targetH;
+    }
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lctx.globalCompositeOperation = 'source-over';
+
+    const isLightsSab = st.sabotage === 'lights' && role !== 'impostor';
+    const baseDark = isLightsSab ? 0.93 : (gfxMode === 'ULTRA' ? 0.68 : 0.55);
+    lctx.fillStyle = `rgba(3, 6, 14, ${baseDark})`;
+    lctx.fillRect(0, 0, cssW, cssH);
+
+    // Transform into world space to carve raycast visibility polygon
+    lctx.save();
+    lctx.translate(camOffsetX, camOffsetY);
+    lctx.scale(zoom, zoom);
+
+    const visRadius = isLightsSab ? 190 : (role === 'impostor' ? 620 : 480);
+    const poly = getVisibilityPoly(smoothCam.x, smoothCam.y, visRadius);
+
+    lctx.globalCompositeOperation = 'destination-out';
+    const vGrad = lctx.createRadialGradient(smoothCam.x, smoothCam.y, visRadius * 0.15, smoothCam.x, smoothCam.y, visRadius);
+    vGrad.addColorStop(0, 'rgba(0,0,0,1)');
+    vGrad.addColorStop(0.75, 'rgba(0,0,0,0.92)');
+    vGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    lctx.fillStyle = vGrad;
+    lctx.beginPath();
+    poly.forEach((pt, idx) => idx === 0 ? lctx.moveTo(pt.x, pt.y) : lctx.lineTo(pt.x, pt.y));
+    lctx.closePath();
+    lctx.fill();
+
+    // Subtle proximity aura so player model is always crisp
+    const aura = lctx.createRadialGradient(smoothCam.x, smoothCam.y, 10, smoothCam.x, smoothCam.y, 95);
+    aura.addColorStop(0, 'rgba(0,0,0,1)');
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    lctx.fillStyle = aura;
+    lctx.beginPath();
+    lctx.arc(smoothCam.x, smoothCam.y, 95, 0, Math.PI * 2);
+    lctx.fill();
+
+    lctx.restore();
+
+    // Emergency Sabotage Red Volumetric Pulse
+    if (st.sabotage) {
+      lctx.globalCompositeOperation = 'source-over';
+      const alarmAlpha = 0.1 + 0.12 * Math.sin(t * 6);
+      lctx.fillStyle = `rgba(255, 28, 64, ${alarmAlpha})`;
+      lctx.fillRect(0, 0, cssW, cssH);
+    }
+
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(lightCanvas, 0, 0);
+    c.restore();
+  }
+
+  // Cinematic Post-Processing Vignette
+  if (gfxMode === 'ULTRA' || gfxMode === 'HIGH') {
+    const vig = c.createRadialGradient(cssW / 2, cssH / 2, cssW * 0.3, cssW / 2, cssH / 2, cssW * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(2, 5, 12, 0.55)');
+    c.fillStyle = vig;
+    c.fillRect(0, 0, cssW, cssH);
+  }
+
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// ==========================================
+// 8. JOYSTICK, KEYBOARD & WEBRTC VOICE
+// ==========================================
+const joy = $('joystick'), knob = $('knob');
+function joyMove(e) {
+  const r = joy.getBoundingClientRect();
+  const x = e.clientX - r.left - r.width / 2;
+  const y = e.clientY - r.top - r.height / 2;
+  const d = Math.hypot(x, y);
+  const maxR = r.width * 0.32;
+  const m = Math.min(d, maxR);
+  dir = d > 6 ? [x / d, y / d] : [0, 0];
+  knob.style.transform = `translate(${d ? (x / d) * m : 0}px, ${d ? (y / d) * m : 0}px)`;
+}
+joy.onpointerdown = e => { joy.setPointerCapture(e.pointerId); joyMove(e); };
+joy.onpointermove = e => { if (joy.hasPointerCapture(e.pointerId)) joyMove(e); };
+joy.onpointerup = joy.onpointercancel = () => { dir = [0, 0]; knob.style.transform = ''; };
+
+const keys = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0] };
+onkeydown = e => { if (e.target.tagName !== 'INPUT' && keys[e.key]) { dir = keys[e.key]; e.preventDefault(); } };
+onkeyup = e => { if (keys[e.key]) dir = [0, 0]; };
+document.querySelectorAll('[data-d]').forEach(b => {
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); dir = b.dataset.d.split(',').map(Number); };
+  b.onpointerup = b.onpointercancel = () => dir = [0, 0];
+});
+setInterval(() => { if (dir.some(Boolean)) act('move', { dx: dir[0], dy: dir[1] }); }, 50);
+
+async function voice() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    $('voiceBtn').textContent = '🎙️ Voice Active';
+    connectPeers();
+  } catch (e) {
+    $('error').textContent = 'Voice requires HTTPS and microphone permission.';
+  }
+}
+function peer(id) {
+  if (peers[id]) return peers[id];
+  const p = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  peers[id] = p;
+  stream?.getTracks().forEach(t => p.addTrack(t, stream));
+  p.onicecandidate = e => { if (e.candidate) s.emit('signal', { target: id, data: { ice: e.candidate } }); };
+  p.ontrack = e => { const a = new Audio(); a.srcObject = e.streams[0]; a.play().catch(() => {}); };
+  return p;
+}
+async function connectPeers() {
+  for (const q of st?.players || []) {
+    if (q.id !== me && q.online && !peers[q.id] && me < q.id) {
+      const p = peer(q.id);
+      await p.setLocalDescription(await p.createOffer());
+      s.emit('signal', { target: q.id, data: { sdp: p.localDescription } });
+    }
+  }
+}
+s.on('signal', async ({ from, data }) => {
+  try {
+    const p = peer(from);
+    if (data.sdp) {
+      await p.setRemoteDescription(data.sdp);
+      if (data.sdp.type === 'offer') {
+        await p.setLocalDescription(await p.createAnswer());
+        s.emit('signal', { target: from, data: { sdp: p.localDescription } });
+      }
+    } else if (data.ice) {
+      await p.addIceCandidate(data.ice);
+    }
+  } catch (e) {}
+});
+</script>
+</body>
+</html>
